@@ -2,7 +2,7 @@ name: scrape-kommersant
 
 on:
   schedule:
-    - cron: '03 20 * * *'   # 21:17 UTC = 00:17 Moscow = 01:17 Yerevan
+    - cron: '17 21 * * *'   # 21:17 UTC = 00:17 Moscow = 01:17 Yerevan
   workflow_dispatch:
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
         with:
           packages: |
             any::rvest
-            any::polite
+            any::httr2
             any::purrr
             any::dplyr
             any::DBI
