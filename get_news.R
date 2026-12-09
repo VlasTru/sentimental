@@ -1,5 +1,5 @@
 library(rvest)
-library(polite)
+library(httr2)
 library(purrr)
 library(dplyr)
 library(DBI)
@@ -13,13 +13,28 @@ on_windows <- .Platform$OS.type == "windows"   # local testing only
 if (!on_windows && !nzchar(Sys.getenv("MOTHERDUCK_TOKEN")))
   stop("MOTHERDUCK_TOKEN is not set")
 
-host <- bow(base, user_agent = user_agent, delay = 5)
+crawl_delay <- 5   # seconds between requests, as in the site's robots.txt
+
+# Fetch a page and parse it; returns NULL on any HTTP error
+fetch_page <- function(url) {
+  resp <- request(url) |>
+    req_user_agent(user_agent) |>
+    req_retry(max_tries = 3) |>
+    req_error(is_error = function(resp) FALSE) |>
+    req_perform()
+  Sys.sleep(crawl_delay)
+  if (resp_status(resp) != 200) {
+    message("HTTP ", resp_status(resp), ": ", url)
+    return(NULL)
+  }
+  read_html(resp_body_string(resp))
+}
 
 # ---- 1. Yesterday's full day page (Moscow time) ----------------------------
 day      <- as.Date(format(Sys.time(), tz = "Europe/Moscow")) - 1
-day_path <- paste0("archive/news/day/", format(day, "%Y-%m-%d"))
-day_page <- nod(host, path = day_path) %>% scrape()
-if (is.null(day_page)) stop("Could not load ", day_path)
+day_url  <- paste0(base, "/archive/news/day/", format(day, "%Y-%m-%d"))
+day_page <- fetch_page(day_url)
+if (is.null(day_page)) stop("Could not load ", day_url)
 
 links <- day_page %>% html_elements(xpath = "//h2/a")
 articles <- tibble(
@@ -52,8 +67,7 @@ cat(nrow(articles), "new articles to scrape\n")
 
 # ---- 3. Article text --------------------------------------------------------
 get_article_text <- function(url) {
-  path <- sub("\\?.*$", "", sub("^https?://[^/]+/", "", url))
-  page <- nod(host, path = path) %>% scrape()
+  page <- fetch_page(url)
   if (is.null(page)) return(NA_character_)
 
   paras <- page %>%
