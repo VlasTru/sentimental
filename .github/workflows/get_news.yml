@@ -1,0 +1,31 @@
+name: scrape-kommersant
+
+on:
+  schedule:
+    - cron: '03 20 * * *'   # 21:17 UTC = 00:17 Moscow = 01:17 Yerevan
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::rvest
+            any::polite
+            any::purrr
+            any::dplyr
+            any::DBI
+            any::duckdb
+
+      - name: Scrape Kommersant
+        run: Rscript get_news.R
+        env:
+          MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
