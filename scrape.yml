@@ -19,13 +19,13 @@ jobs:
         with:
           packages: |
             any::rvest
-            any::polite
+            any::httr2
             any::purrr
             any::dplyr
             any::DBI
             any::duckdb
 
       - name: Scrape Kommersant
-        run: Rscript get_news.R
+        run: Rscript scrape.R
         env:
           MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
